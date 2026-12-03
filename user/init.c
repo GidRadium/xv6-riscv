@@ -27,6 +27,7 @@ int
 main(void)
 {
   int pid, wpid;
+  struct stat st;
 
   if (open("console", O_RDWR) < 0) {
     mknod("console", CONSOLE, 0);
@@ -38,7 +39,9 @@ main(void)
   mkd("null", PSEUDO, PSEUDO_NULL);
   mkd("zero", PSEUDO, PSEUDO_ZERO);
   mkd("nullstat", PSEUDO, PSEUDO_NULLSTAT);
-  mkd("rtc", RTCDEV, 0);
+
+  if (stat("/rtc", &st) < 0 && mknod("/rtc", RTCDEV, 0) < 0)
+    fprintf(2, "init: cannot create /rtc\n");
 
   for (;;) {
     printf("init: starting sh\n");
