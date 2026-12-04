@@ -261,6 +261,8 @@ morecore(uint need)
 void *
 malloc(uint nbytes)
 {
+  printf("\nmalloc(%d)\n", (int)nbytes);
+
   if (nbytes == 0)
     return 0;
 
@@ -331,6 +333,8 @@ malloc(uint nbytes)
 void
 free(void *ap)
 {
+  printf("\nfree(%p)\n", ap);
+
   if (ap == 0 || heap_start == 0)
     return;
 
@@ -389,7 +393,7 @@ free(void *ap)
           if ((char *)block == heap_start)
             heap_start = heap_end = 0;
 
-          insert_free(block);
+          print_heap();
 
           return;
         }
