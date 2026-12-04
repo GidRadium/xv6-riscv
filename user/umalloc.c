@@ -112,6 +112,80 @@ static Header *bins[N_BINS];
 static char *heap_start;
 static char *heap_end;
 
+
+static void
+print_heap(void)
+{
+  Header *block;
+  int i;
+  uint heap_size;
+  uint requested_bytes = 0;
+  uint occupied_bytes = 0;
+  uint free_bytes = 0;
+
+  printf("\n=== HEAP ===\n");
+  printf("Start: %p\n", heap_start);
+  printf("End:   %p\n", heap_end);
+
+  if (heap_start == 0) {
+    printf("Heap is empty\n");
+    return;
+  }
+
+  heap_size = heap_end - heap_start;
+
+  printf("\nBlocks:\n");
+
+  block = (Header *)heap_start;
+
+  while ((char *)block < heap_end) {
+    if (block->s.size == 0 ||
+        block->s.size > (uint)(heap_end - (char *)block)) {
+      printf("INVALID BLOCK at %p\n", block);
+      break;
+    }
+
+    printf("%p size=%u ", block, block->s.size);
+
+    if (block->s.requested == 0) {
+      printf("FREE\n");
+      free_bytes += block->s.size;
+    } else {
+      printf("USED requested=%u\n", block->s.requested);
+      requested_bytes += block->s.requested;
+      occupied_bytes += block->s.size;
+    }
+
+    block = (Header *)((char *)block + block->s.size);
+  }
+
+  printf("\nBins:\n");
+
+  for (i = 0; i < N_BINS; i++) {
+    printf("[%d]:", i);
+
+    for (block = bins[i]; block != 0; block = block->s.next)
+      printf(" %p(%u)", block, block->s.size);
+
+    printf("\n");
+  }
+
+  printf("\nStatistics:\n");
+  printf("Heap size:       %u\n", heap_size);
+  printf("Requested bytes: %u\n", requested_bytes);
+  printf("Occupied bytes:  %u\n", occupied_bytes);
+  printf("Free bytes:      %u\n", free_bytes);
+
+  if (heap_size > 0)
+    printf("Heap utilization: %d%%\n",
+           (int)(((uint64)requested_bytes * 100) / heap_size));
+
+  if (occupied_bytes > 0)
+    printf("Allocation efficiency: %d%%\n",
+           (int)(((uint64)requested_bytes * 100) / occupied_bytes));
+}
+
+
 static int
 get_bin(uint size)
 {
@@ -190,7 +264,7 @@ malloc(uint nbytes)
   if (nbytes == 0)
     return 0;
 
-  uint need;
+  uint need = (nbytes + sizeof(Header) + sizeof(Align) - 1) & ~(sizeof(Align) - 1);
   uint min_block = sizeof(Header) + sizeof(Align);
   uint old_size;
   int i;
@@ -199,9 +273,7 @@ malloc(uint nbytes)
   Header *cur;
   Header *rest;
 
-  need = (nbytes + sizeof(Header) + sizeof(Align) - 1) & ~(sizeof(Align) - 1);
-
-
+  // Find block
   for (i = get_bin(need); i < N_BINS; i++) {
     prev = 0;
     cur = bins[i];
@@ -236,7 +308,7 @@ malloc(uint nbytes)
 
   old_size = block->s.size;
 
-
+  // If block too big
   if (old_size - need >= min_block) {
     rest = (Header *)((char *)block + need);
 
@@ -250,6 +322,8 @@ malloc(uint nbytes)
   }
 
   block->s.requested = nbytes;
+
+  print_heap();
 
   return (void *)(block + 1);
 }
@@ -315,6 +389,8 @@ free(void *ap)
           if ((char *)block == heap_start)
             heap_start = heap_end = 0;
 
+          insert_free(block);
+
           return;
         }
 
@@ -324,4 +400,6 @@ free(void *ap)
   }
 
   insert_free(block);
+
+  print_heap();
 }
