@@ -13,13 +13,9 @@ check(int ok, char *test)
 }
 
 static int
-device(char *name, int minor)
+device(char *name)
 {
   int fd = open(name, O_RDWR);
-  if (fd < 0) {
-    check(mknod(name, 2, minor) == 0, name);
-    fd = open(name, O_RDWR);
-  }
   check(fd >= 0, name);
   return fd;
 }
@@ -31,19 +27,19 @@ main(void)
   uint64 before, after;
   int fd;
 
-  fd = device("zero", 1);
+  fd = device("zero");
   check(read(fd, buf, 4) == 4, "zero: read returns 4");
   check(buf[0] == 0 && buf[1] == 0 && buf[2] == 0 && buf[3] == 0,
         "zero: all four bytes are zero");
   check(write(fd, "abc", 3) == -1, "zero: write returns -1");
   close(fd);
 
-  fd = device("null", 0);
+  fd = device("null");
   check(write(fd, "abc", 3) == 3, "null: write returns 3");
   check(read(fd, buf, 4) == 0, "null: read returns EOF");
   close(fd);
 
-  fd = device("nullstat", 2);
+  fd = device("nullstat");
   check(read(fd, buf, 4) == -1, "nullstat: 4-byte read returns -1");
   check(read(fd, &before, 8) == 8, "nullstat: read counter");
   check(write(fd, "abc", 3) == 3, "nullstat: write returns 3");
