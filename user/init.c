@@ -14,7 +14,9 @@ mkd(char *name, int major, int minor)
 {
   int fd = open(name, O_RDONLY);
   if (fd < 0) {
-    mknod (name, major, minor);
+    if (mknod (name, major, minor) < 0) {
+      fprintf(2, "init: cannot create %s\n", name);
+    }
   }
   else {
     close(fd);
@@ -27,7 +29,6 @@ int
 main(void)
 {
   int pid, wpid;
-  struct stat st;
 
   if (open("console", O_RDWR) < 0) {
     mknod("console", CONSOLE, 0);
@@ -39,9 +40,7 @@ main(void)
   mkd("null", PSEUDO, PSEUDO_NULL);
   mkd("zero", PSEUDO, PSEUDO_ZERO);
   mkd("nullstat", PSEUDO, PSEUDO_NULLSTAT);
-
-  if (stat("/rtc", &st) < 0 && mknod("/rtc", RTCDEV, 0) < 0)
-    fprintf(2, "init: cannot create /rtc\n");
+  mkd("rtc", RTCDEV, 0);
 
   for (;;) {
     printf("init: starting sh\n");
