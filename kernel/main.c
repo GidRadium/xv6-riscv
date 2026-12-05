@@ -12,6 +12,7 @@ main()
 {
   if (cpuid() == 0) {
     consoleinit();
+    pseudoinit();
     printkinit();
     printk("\n");
     printk("xv6 kernel is booting\n");
@@ -27,6 +28,7 @@ main()
     binit();            // buffer cache
     iinit();            // inode table
     fileinit();         // file table
+    rtcinit();          // real-time clock driver
     virtio_disk_init(); // emulated hard disk
     userinit();         // first user process
 
